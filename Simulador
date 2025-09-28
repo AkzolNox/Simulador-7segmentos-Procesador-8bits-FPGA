@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Displays 7 Segmentos - Procesador</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+            margin-bottom: 40px;
+        }
+        
+        .display-board {
+            background: #1a1a1a;
+            border: 3px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .display-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .display-group {
+            display: flex;
+            align-items: center;
+            margin: 10px;
+        }
+        
+        .label {
+            color: #00ff88;
+            font-weight: bold;
+            margin-right: 15px;
+            font-size: 14px;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.3);
+        }
+        
+        .seven-segment {
+            width: 50px;
+            height: 70px;
+            position: relative;
+            margin: 0 5px;
+            background: #0a0a0a;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+        
+        .segment {
+            position: absolute;
+            background: #ff0000;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+            transition: all 0.3s ease;
+        }
+        
+        .segment.off {
+            background: #330000;
+            box-shadow: none;
+        }
+        
+        /* Segmentos horizontales */
+        .seg-a, .seg-d, .seg-g {
+            width: 30px;
+            height: 4px;
+            left: 8px;
+            clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+        }
+        
+        .seg-a { top: 2px; }
+        .seg-g { top: 31px; }
+        .seg-d { bottom: 2px; }
+        
+        /* Segmentos verticales */
+        .seg-b, .seg-c, .seg-e, .seg-f {
+            width: 4px;
+            height: 25px;
+            clip-path: polygon(0% 10%, 50% 0%, 100% 10%, 100% 90%, 50% 100%, 0% 90%);
+        }
+        
+        .seg-b, .seg-c { right: 6px; }
+        .seg-e, .seg-f { left: 6px; }
+        .seg-b, .seg-f { top: 5px; }
+        .seg-c, .seg-e { bottom: 5px; }
+        
+        .instruction-examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .example {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #00ff88;
+        }
+        
+        .example h3 {
+            color: #00ff88;
+            margin-top: 0;
+        }
+        
+        .hex-display {
+            font-family: monospace;
+            font-size: 18px;
+            color: #ffff00;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .selector {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .selector button {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .selector button:hover {
+            background: #555;
+            transform: translateY(-2px);
+        }
+        
+        .selector button:active {
+            transform: translateY(0);
+        }
+        
+        .selector button.active {
+            background: #00ff88;
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+        
+        .selector button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .instruction-group {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(0, 255, 136, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #00ff88;
+        }
+        
+        .instruction-group h4 {
+            color: #00ff88;
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.3);
+        }
+        
+        .execution-status {
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+        }
+        
+        .execution-status span {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 14px;
+            color: #00ff88;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.3);
+        }
+        
+        #status.running {
+            color: #ffff00;
+            animation: pulse 1.5s infinite;
+        }
+        
+        #status.stopped {
+            color: #ff4444;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .control-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        .speed-control {
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .speed-control input {
+            background: #333;
+            color: white;
+            border: 1px solid #666;
+            padding: 5px 10px;
+            border-radius: 5px;
+            width: 100px;
+        }
+        
+        .speed-control label {
+            color: #00ff88;
+            margin-right: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .display-row {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .control-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .selector button {
+                display: block;
+                width: 90%;
+                margin: 5px auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖥️ Displays 7 Segmentos - Procesador de 8 bits</h1>
+        
+        <div class="display-board">
+            <div class="display-row">
+                <div class="display-group">
+                    <div class="label">CONT. PROG:</div>
+                    <div class="seven-segment" id="pc1">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                    <div class="seven-segment" id="pc0">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                </div>
+                
+                <div class="display-group">
+                    <div class="label">REG. ÍNDICE:</div>
+                    <div class="seven-segment" id="ix1">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                    <div class="seven-segment" id="ix0">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="display-row">
+                <div class="display-group">
+                    <div class="label">INSTRUCCIÓN:</div>
+                    <div class="seven-segment" id="inst1">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                    <div class="seven-segment" id="inst0">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                </div>
+                
+                <div class="display-group">
+                    <div class="label">ACUMULADOR:</div>
+                    <div class="seven-segment" id="acc1">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                    <div class="seven-segment" id="acc0">
+                        <div class="segment seg-a"></div>
+                        <div class="segment seg-b"></div>
+                        <div class="segment seg-c"></div>
+                        <div class="segment seg-d"></div>
+                        <div class="segment seg-e"></div>
+                        <div class="segment seg-f"></div>
+                        <div class="segment seg-g"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="selector">
+            <h3>Selecciona una Instrucción (22 disponibles):</h3>
+            
+            <!-- Control de Ejecución -->
+            <div class="instruction-group">
+                <h4>Control de Ejecución</h4>
+                <div class="control-buttons">
+                    <button onclick="startSequentialExecution()" id="startBtn">▶️ Ejecutar Secuencia</button>
+                    <button onclick="stopExecution()" id="stopBtn">⏹️ Detener</button>
+                    <button onclick="resetProcessor()" id="resetBtn">🔄 Reset Procesador</button>
+                    <button onclick="stepExecution()" id="stepBtn">⏭️ Paso a Paso</button>
+                </div>
+                <div class="speed-control">
+                    <label for="speed">Velocidad (ms):</label>
+                    <input type="number" id="speed" value="1000" min="100" max="5000" step="100">
+                </div>
+                <div class="execution-status">
+                    <span id="status" class="stopped">Estado: Detenido</span>
+                    <span id="cycle">Ciclo: 0</span>
+                    <span id="currentInst">Instrucción: --</span>
+                </div>
+            </div>
+            
+            <!-- Instrucciones de Movimiento -->
+            <div class="instruction-group">
+                <h4>Movimiento de Datos</h4>
+                <button onclick="executeInstruction(0)">00: MOV AX,05H</button>
+                <button onclick="executeInstruction(1)">01: MOV IX,AX</button>
+                <button onclick="executeInstruction(2)">02: MOV AX,IX</button>
+                <button onclick="executeInstruction(3)">03: CLA</button>
+                <button onclick="executeInstruction(4)">04: SET AX</button>
+            </div>
+            
+            <!-- Instrucciones Aritméticas -->
+            <div class="instruction-group">
+                <h4>Operaciones Aritméticas</h4>
+                <button onclick="executeInstruction(5)">05: ADD AX,0AH</button>
+                <button onclick="executeInstruction(6)">06: SUB AX,05H</button>
+                <button onclick="executeInstruction(7)">07: MUL AX,03H</button>
+                <button onclick="executeInstruction(8)">08: DIV AX,02H</button>
+                <button onclick="executeInstruction(9)">09: INC AX</button>
+                <button onclick="executeInstruction(10)">10: DEC AX</button>
+                <button onclick="executeInstruction(11)">11: CMP AX,0AH</button>
+            </div>
+            
+            <!-- Instrucciones Lógicas -->
+            <div class="instruction-group">
+                <h4>Operaciones Lógicas</h4>
+                <button onclick="executeInstruction(12)">12: AND AX,F0H</button>
+                <button onclick="executeInstruction(13)">13: OR AX,0FH</button>
+                <button onclick="executeInstruction(14)">14: XOR AX,AAH</button>
+                <button onclick="executeInstruction(15)">15: NOT AX</button>
+            </div>
+            
+            <!-- Instrucciones de Desplazamiento -->
+            <div class="instruction-group">
+                <h4>Desplazamientos y Rotaciones</h4>
+                <button onclick="executeInstruction(16)">16: LSL AX,02H</button>
+                <button onclick="executeInstruction(17)">17: LSR AX,01H</button>
+                <button onclick="executeInstruction(18)">18: RL AX,01H</button>
+                <button onclick="executeInstruction(19)">19: RR AX,01H</button>
+            </div>
+            
+            <!-- Instrucciones de Manipulación de Bits -->
+            <div class="instruction-group">
+                <h4>Manipulación de Bits</h4>
+                <button onclick="executeInstruction(20)">20: BCLR AX,04H</button>
+                <button onclick="executeInstruction(21)">21: BSET AX,03H</button>
+            </div>
+        </div>
+        
+        <div class="instruction-examples">
+            <div class="example">
+                <h3>Distribución de Displays</h3>
+                <p><strong>Displays 7-6:</strong> Contador de Programa (PC)</p>
+                <p><strong>Displays 5-4:</strong> Registro Índice (IX)</p>
+                <p><strong>Displays 3-2:</strong> Número de Instrucción</p>
+                <p><strong>Displays 1-0:</strong> Parte baja del Acumulador (AX)</p>
+            </div>
+            
+            <div class="example">
+                <h3>Formato Hexadecimal</h3>
+                <div class="hex-display">
+                    Display Alto | Display Bajo
+                    <br>
+                    Nibble Alto | Nibble Bajo
+                </div>
+                <p>Cada par de displays muestra un byte en hexadecimal</p>
+            </div>
+            
+            <div class="example">
+                <h3>Instrucciones por Categoría</h3>
+                <p><strong>00-04:</strong> Movimiento de datos</p>
+                <p><strong>05-11:</strong> Operaciones aritméticas</p>
+                <p><strong>12-15:</strong> Operaciones lógicas</p>
+                <p><strong>16-19:</strong> Desplazamientos y rotaciones</p>
+                <p><strong>20-21:</strong> Manipulación de bits</p>
+            </div>
+            
+            <div class="example">
+                <h3>Ejemplos de Resultados</h3>
+                <p><strong>ADD AX,0AH:</strong> 05H + 0AH = 0FH</p>
+                <p><strong>AND AX,F0H:</strong> 55H & F0H = 50H</p>
+                <p><strong>LSL AX,02H:</strong> 05H << 2 = 14H</p>
+                <p><strong>NOT AX:</strong> 50H → AFH</p>
+            </div>
+            
+            <div class="example">
+                <h3>Instrucciones Especiales</h3>
+                <p><strong>CLA:</strong> Limpia acumulador → 00H</p>
+                <p><strong>SET AX:</strong> Pone todos los bits → FFH</p>
+                <p><strong>CMP:</strong> Compara pero no guarda resultado</p>
+                <p><strong>INC/DEC:</strong> Incrementa/Decrementa en 1</p>
+            </div>
+            
+            <div class="example">
+                <h3>Manipulación de Bits</h3>
+                <p><strong>BCLR AX,04H:</strong> Pone bit 4 en 0</p>
+                <p><strong>BSET AX,03H:</strong> Pone bit 3 en 1</p>
+                <p>Los bits se numeran de 0 (LSB) a 7 (MSB)</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado del procesador
+        let processorState = {
+            pc: 0,
+            ix: 0,
+            acc: 0,
+            running: false,
+            currentInstruction: 0,
+            cycle: 0
+        };
+
+        // Control de ejecución
+        let executionInterval = null;
+        let instructionQueue = [];
+
+        const segmentPatterns = {
+            '0': [1, 1, 1, 1, 1, 1, 0], // abcdef
+            '1': [0, 1, 1, 0, 0, 0, 0], // bc
+            '2': [1, 1, 0, 1, 1, 0, 1], // abdeg
+            '3': [1, 1, 1, 1, 0, 0, 1], // abcdg
+            '4': [0, 1, 1, 0, 0, 1, 1], // bcfg
+            '5': [1, 0, 1, 1, 0, 1, 1], // acdfg
+            '6': [1, 0, 1, 1, 1, 1, 1], // acdefg
+            '7': [1, 1, 1, 0, 0, 0, 0], // abc
+            '8': [1, 1, 1, 1, 1, 1, 1], // abcdefg
+            '9': [1, 1, 1, 1, 0, 1, 1], // abcdfg
+            'A': [1, 1, 1, 0, 1, 1, 1], // abcefg
+            'B': [0, 0, 1, 1, 1, 1, 1], // cdefg
+            'C': [1, 0, 0, 1, 1, 1, 0], // adef
+            'D': [0, 1, 1, 1, 1, 0, 1], // bcdeg
+            'E': [1, 0, 0, 1, 1, 1, 1], // adefg
+            'F': [1, 0, 0, 0, 1, 1, 1]  // aefg
+        };
+
+        // Definición de todas las instrucciones
+        const instructions = [
+            { name: 'MOV AX,05H', opcode: '00', operand: 0x05, execute: (state) => state.acc = 0x05 },
+            { name: 'MOV IX,AX', opcode: '01', operand: 0x00, execute: (state) => state.ix = state.acc },
+            { name: 'MOV AX,IX', opcode: '02', operand: 0x00, execute: (state) => state.acc = state.ix },
+            { name: 'CLA', opcode: '03', operand: 0x00, execute: (state) => state.acc = 0x00 },
+            { name: 'SET AX', opcode: '04', operand: 0x00, execute: (state) => state.acc = 0xFF },
+            { name: 'ADD AX,0AH', opcode: '05', operand: 0x0A, execute: (state) => state.acc = (state.acc + 0x0A) & 0xFF },
+            { name: 'SUB AX,05H', opcode: '06', operand: 0x05, execute: (state) => state.acc = (state.acc - 0x05) & 0xFF },
+            { name: 'MUL AX,03H', opcode: '07', operand: 0x03, execute: (state) => state.acc = (state.acc * 0x03) & 0xFF },
+            { name: 'DIV AX,02H', opcode: '08', operand: 0x02, execute: (state) => state.acc = Math.floor(state.acc / 0x02) },
+            { name: 'INC AX', opcode: '09', operand: 0x00, execute: (state) => state.acc = (state.acc + 1) & 0xFF },
+            { name: 'DEC AX', opcode: '0A', operand: 0x00, execute: (state) => state.acc = (state.acc - 1) & 0xFF },
+            { name: 'CMP AX,0AH', opcode: '0B', operand: 0x0A, execute: (state) => {} }, // Comparación sin cambio
+            { name: 'AND AX,F0H', opcode: '0C', operand: 0xF0, execute: (state) => state.acc = state.acc & 0xF0 },
+            { name: 'OR AX,0FH', opcode: '0D', operand: 0x0F, execute: (state) => state.acc = state.acc | 0x0F },
+            { name: 'XOR AX,AAH', opcode: '0E', operand: 0xAA, execute: (state) => state.acc = state.acc ^ 0xAA },
+            { name: 'NOT AX', opcode: '0F', operand: 0x00, execute: (state) => state.acc = (~state.acc) & 0xFF },
+            { name: 'LSL AX,02H', opcode: '10', operand: 0x02, execute: (state) => state.acc = (state.acc << 0x02) & 0xFF },
+            { name: 'LSR AX,01H', opcode: '11', operand: 0x01, execute: (state) => state.acc = state.acc >> 0x01 },
+            { name: 'RL AX,01H', opcode: '12', operand: 0x01, execute: (state) => {
+                const carry = (state.acc & 0x80) >> 7;
+                state.acc = ((state.acc << 1) | carry) & 0xFF;
+            }},
+            { name: 'RR AX,01H', opcode: '13', operand: 0x01, execute: (state) => {
+                const carry = (state.acc & 0x01) << 7;
+                state.acc = (state.acc >> 1) | carry;
+            }},
+            { name: 'BCLR AX,04H', opcode: '14', operand: 0x04, execute: (state) => state.acc = state.acc & ~(1 << 0x04) },
+            { name: 'BSET AX,03H', opcode: '15', operand: 0x03, execute: (state) => state.acc = state.acc | (1 << 0x03) }
+        ];
+        
+        function setDisplay(displayId, hex) {
+            const segments = segmentPatterns[hex.toUpperCase()];
+            if (!segments) return;
+            
+            const display = document.getElementById(displayId);
+            if (!display) return;
+            
+            const segmentElements = display.querySelectorAll('.segment');
+            
+            segmentElements.forEach((segment, index) => {
+                if (segments[index]) {
+                    segment.classList.remove('off');
+                } else {
+                    segment.classList.add('off');
+                }
+            });
+        }
+
+        function updateDisplays() {
+            // Actualizar contador de programa
+            const pc = processorState.pc.toString(16).padStart(2, '0').toUpperCase();
+            setDisplay('pc1', pc[0]);
+            setDisplay('pc0', pc[1]);
+            
+            // Actualizar registro índice
+            const ix = processorState.ix.toString(16).padStart(2, '0').toUpperCase();
+            setDisplay('ix1', ix[0]);
+            setDisplay('ix0', ix[1]);
+            
+            // Actualizar instrucción actual
+            if (processorState.currentInstruction < instructions.length) {
+                const inst = instructions[processorState.currentInstruction];
+                setDisplay('inst1', inst.opcode[0]);
+                setDisplay('inst0', inst.opcode[1]);
+            }
+            
+            // Actualizar acumulador
+            const acc = processorState.acc.toString(16).padStart(2, '0').toUpperCase();
+            setDisplay('acc1', acc[0]);
+            setDisplay('acc0', acc[1]);
+            
+            // Actualizar información de estado con validaciones
+            const cycleElement = document.getElementById('cycle');
+            const currentInstElement = document.getElementById('currentInst');
+            
+            if (cycleElement) {
+                cycleElement.textContent = `Ciclo: ${processorState.cycle}`;
+            }
+            
+            if (currentInstElement && processorState.currentInstruction < instructions.length) {
+                currentInstElement.textContent = 
+                    `Instrucción: ${instructions[processorState.currentInstruction].name}`;
+            }
+        }
+
+        function executeInstruction(index) {
+            if (index < 0 || index >= instructions.length) return;
+            
+            processorState.currentInstruction = index;
+            processorState.pc = index;
+            
+            // Ejecutar la instrucción
+            try {
+                instructions[index].execute(processorState);
+            } catch (error) {
+                console.warn('Error ejecutando instrucción:', error);
+                return;
+            }
+            
+            // Incrementar contador de programa
+            processorState.pc = (processorState.pc + 1) % instructions.length;
+            processorState.cycle++;
+            
+            // Actualizar displays
+            updateDisplays();
+            
+            // Marcar botón activo (solo si el evento existe)
+            document.querySelectorAll('.instruction-group button').forEach(btn => {
+                if (btn && btn.classList) {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            // Verificar que event y event.target existen antes de usarlos
+            if (typeof event !== 'undefined' && event && event.target && event.target.classList) {
+                event.target.classList.add('active');
+            }
+        }
+
+        function startSequentialExecution() {
+            if (processorState.running) return;
+            
+            processorState.running = true;
+            
+            const statusElement = document.getElementById('status');
+            if (statusElement) {
+                statusElement.textContent = 'Estado: Ejecutando';
+                statusElement.className = 'running';
+            }
+            
+            // Deshabilitar botón de inicio
+            const startBtn = document.getElementById('startBtn');
+            if (startBtn) {
+                startBtn.disabled = true;
+            }
+            
+            const speedInput = document.getElementById('speed');
+            const speed = speedInput ? (parseInt(speedInput.value) || 1000) : 1000;
+            let currentIndex = 0;
+            
+            executionInterval = setInterval(() => {
+                if (currentIndex >= instructions.length) {
+                    currentIndex = 0;
+                }
+                
+                executeInstruction(currentIndex);
+                currentIndex++;
+                
+                // Resaltar el botón actual
+                const buttons = document.querySelectorAll('.instruction-group button');
+                buttons.forEach(btn => {
+                    if (btn && btn.classList) {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                // Encontrar el botón correspondiente (saltando los botones de control)
+                const instructionButtons = Array.from(buttons).filter(btn => 
+                    btn && btn.textContent && btn.textContent.match(/^\d{2}:/));
+                if (instructionButtons[currentIndex - 1] && instructionButtons[currentIndex - 1].classList) {
+                    instructionButtons[currentIndex - 1].classList.add('active');
+                }
+                
+            }, speed);
+        }
+
+        function stopExecution() {
+            if (executionInterval) {
+                clearInterval(executionInterval);
+                executionInterval = null;
+            }
+            
+            processorState.running = false;
+            
+            const statusElement = document.getElementById('status');
+            if (statusElement) {
+                statusElement.textContent = 'Estado: Detenido';
+                statusElement.className = 'stopped';
+            }
+            
+            // Rehabilitar botón de inicio
+            const startBtn = document.getElementById('startBtn');
+            if (startBtn) {
+                startBtn.disabled = false;
+            }
+            
+            // Limpiar botones activos
+            document.querySelectorAll('.instruction-group button').forEach(btn => {
+                if (btn && btn.classList) {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function stepExecution() {
+            if (processorState.running) {
+                stopExecution();
+                return;
+            }
+            
+            // Ejecutar la siguiente instrucción en secuencia
+            const nextIndex = processorState.cycle % instructions.length;
+            executeInstruction(nextIndex);
+        }
+
+        function resetProcessor() {
+            stopExecution();
+            
+            // Resetear estado
+            processorState = {
+                pc: 0,
+                ix: 0,
+                acc: 0,
+                running: false,
+                currentInstruction: 0,
+                cycle: 0
+            };
+            
+            // Actualizar displays
+            updateDisplays();
+            
+            // Limpiar botones activos
+            document.querySelectorAll('.instruction-group button').forEach(btn => {
+                if (btn && btn.classList) {
+                    btn.classList.remove('active');
+                }
+            });
+                
+            const statusElement = document.getElementById('status');
+            const currentInstElement = document.getElementById('currentInst');
+            
+            if (statusElement) {
+                statusElement.textContent = 'Estado: Reset';
+                statusElement.className = 'stopped';
+            }
+            
+            if (currentInstElement) {
+                currentInstElement.textContent = 'Instrucción: --';
+            }
+        }
+
+        // Función para demostrar una secuencia específica
+        function runDemo() {
+            resetProcessor();
+            
+            const demoSequence = [0, 5, 9, 12, 15]; // MOV, ADD, INC, AND, NOT
+            let step = 0;
+            
+            const demoInterval = setInterval(() => {
+                if (step >= demoSequence.length) {
+                    clearInterval(demoInterval);
+                    return;
+                }
+                
+                executeInstruction(demoSequence[step]);
+                step++;
+            }, 1500);
+        }
+
+        // Eventos del teclado para control rápido
+        document.addEventListener('keydown', function(event) {
+            switch(event.key) {
+                case ' ': // Espacio para ejecutar/detener
+                    event.preventDefault();
+                    if (processorState.running) {
+                        stopExecution();
+                    } else {
+                        startSequentialExecution();
+                    }
+                    break;
+                case 'r': // R para reset
+                case 'R':
+                    resetProcessor();
+                    break;
+                case 's': // S para paso a paso
+                case 'S':
+                    stepExecution();
+                    break;
+                case 'd': // D para demo
+                case 'D':
+                    runDemo();
+                    break;
+            }
+        });
+
+        // Agregar tooltips informativos
+        function addTooltips() {
+            const tooltips = {
+                'startBtn': 'Ejecuta todas las instrucciones secuencialmente (Espacio)',
+                'stopBtn': 'Detiene la ejecución actual',
+                'resetBtn': 'Reinicia el procesador a estado inicial (R)',
+                'stepBtn': 'Ejecuta una instrucción por vez (S)',
+                'speed': 'Velocidad de ejecución en milisegundos'
+            };
+            
+            Object.keys(tooltips).forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.title = tooltips[id];
+                }
+            });
+        }
+
+        // Validación de entrada de velocidad
+        function validateSpeed() {
+            const speedInput = document.getElementById('speed');
+            speedInput.addEventListener('change', function() {
+                let value = parseInt(this.value);
+                if (isNaN(value) || value < 100) {
+                    this.value = 100;
+                } else if (value > 5000) {
+                    this.value = 5000;
+                }
+                
+                // Si está ejecutando, reiniciar con nueva velocidad
+                if (processorState.running) {
+                    stopExecution();
+                    setTimeout(startSequentialExecution, 100);
+                }
+            });
+        }
+
+        // Funciones de utilidad para debugging
+        function getProcessorInfo() {
+            return {
+                estado: processorState,
+                instruccionActual: processorState.currentInstruction < instructions.length ? 
+                    instructions[processorState.currentInstruction].name : 'N/A',
+                acumuladorHex: '0x' + processorState.acc.toString(16).toUpperCase().padStart(2, '0'),
+                acumuladorBin: '0b' + processorState.acc.toString(2).padStart(8, '0'),
+                pcHex: '0x' + processorState.pc.toString(16).toUpperCase().padStart(2, '0')
+            };
+        }
+
+        // Exportar información para debugging (disponible en consola)
+        window.processorDebug = {
+            getInfo: getProcessorInfo,
+            setState: (newState) => {
+                Object.assign(processorState, newState);
+                updateDisplays();
+            },
+            executeById: executeInstruction,
+            instructions: instructions
+        };
+
+        // Inicialización
+        function init() {
+            // Configurar estado inicial
+            resetProcessor();
+            
+            // Configurar tooltips
+            addTooltips();
+            
+            // Configurar validación de velocidad
+            validateSpeed();
+            
+            // Mostrar instrucción inicial
+            executeInstruction(0);
+            
+            console.log('🖥️ Simulador de Procesador iniciado');
+            console.log('Usa las teclas: Espacio (ejecutar/detener), R (reset), S (paso), D (demo)');
+            console.log('Accede a window.processorDebug para debugging avanzado');
+        }
+
+        // Ejecutar inicialización cuando la página esté lista
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
